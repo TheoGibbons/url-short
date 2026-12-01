@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Short · URL shortener</title>
+  <meta name="description" content="Shorten a long URL and get a QR code for it.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <h1>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" class="logo-tile"/>
+          <path d="M13.6 18.4l4.8-4.8M12.4 15.2l-1.9 1.9a3.4 3.4 0 004.8 4.8l1.9-1.9M19.6 16.8l1.9-1.9a3.4 3.4 0 00-4.8-4.8l-1.9 1.9" class="logo-glyph"/>
+        </svg>
+        Short
+      </h1>
+      <p class="tagline">Paste a long link. Get a short one and a QR code.</p>
+    </header>
+
+    <form id="shorten-form" class="card" novalidate>
+      <label for="url" class="label">Long URL</label>
+      <textarea id="url" name="url" rows="3" required autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="https://example.com/a/very/long/link?with=lots&amp;of=parameters"></textarea>
+      <p id="url-count" class="hint count" aria-live="polite"></p>
+
+      <div class="controls">
+        <div class="field">
+          <label for="expiry" class="label">Expires</label>
+          <select id="expiry" name="expiry">
+            <option value="never" selected>Never</option>
+            <option value="1h">After 1 hour</option>
+            <option value="1d">After 1 day</option>
+            <option value="7d">After 7 days</option>
+            <option value="30d">After 30 days</option>
+            <option value="1y">After 1 year</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </div>
+        <div id="custom-expiry" class="field" hidden>
+          <label for="custom-amount" class="label">After</label>
+          <div class="inline">
+            <input id="custom-amount" type="number" min="1" step="1" value="2" inputmode="numeric">
+            <select id="custom-unit" aria-label="Unit">
+              <option value="m">minutes</option>
+              <option value="h">hours</option>
+              <option value="d" selected>days</option>
+              <option value="w">weeks</option>
+              <option value="y">years</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" id="submit" class="button primary submit">Shorten</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="result" class="card result" hidden aria-labelledby="result-heading">
+      <div class="result-main">
+        <h2 id="result-heading" class="label">Short URL</h2>
+        <a id="result-link" class="short-link" href="/" target="_blank" rel="noopener noreferrer"></a>
+        <p id="result-original" class="original"></p>
+        <p id="result-expiry" class="hint"></p>
+        <div class="actions">
+          <button type="button" id="copy" class="button primary">Copy</button>
+          <button type="button" id="download" class="button secondary">Download QR</button>
+        </div>
+      </div>
+      <div id="qr" class="qr" role="img" aria-label="QR code for the short URL"></div>
+    </section>
+
+    <section class="card history" aria-labelledby="history-heading">
+      <div class="history-head">
+        <h2 id="history-heading">Recent</h2>
+        <button type="button" id="clear-history" class="link-button" hidden>Clear all</button>
+      </div>
+      <p class="hint">Kept in this browser only.</p>
+      <p id="history-empty" class="empty">Links you shorten will appear here.</p>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+
+    <details class="card api">
+      <summary>API</summary>
+      <p>POST the URL to <code><span data-origin>https://short.example.com</span>/gen</code> as a form field,
+        JSON or the bare request body. The response is the short URL as plain text. There is no QR code.</p>
+      <pre><code>curl --data-urlencode 'url=https://example.com/?a=1&amp;b=2' <span data-origin>https://short.example.com</span>/gen</code></pre>
+      <p>Add <code>expires_in</code> for a link that stops working: seconds, or a number with
+        <code>m</code>, <code>h</code>, <code>d</code>, <code>w</code> or <code>y</code>. Omit it, or send
+        <code>never</code>, for a link that never expires.</p>
+      <pre><code>curl --data-urlencode 'url=https://example.com/' -d expires_in=7d <span data-origin>https://short.example.com</span>/gen</code></pre>
+      <p>Send JSON, or <code>Accept: application/json</code>, to get JSON back:</p>
+      <pre><code>curl -H 'Content-Type: application/json' \
+  -d '{"url": "https://example.com/", "expires_in": "30d"}' \
+  <span data-origin>https://short.example.com</span>/gen
+
+{"short_url": "<span data-origin>https://short.example.com</span>/AbC123xy", "code": "AbC123xy",
+ "url": "https://example.com/", "created_at": "…", "expires_at": "…"}</code></pre>
+      <p>Errors are <code>4xx</code> with the reason as text, or as <code>{"error": "…"}</code> in JSON.
+        Each address can create a limited number of links per minute; beyond that the answer is <code>429</code> with a <code>Retry-After</code> header.
+        Browsers can call it from any origin.</p>
+    </details>
+  </main>
+</body>
+</html>

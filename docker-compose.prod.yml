@@ -1,0 +1,14 @@
+# Production adds HTTPS policy to the Traefik-integrated application stack. Use
+# this with both docker-compose.yml and docker-compose.traefik.yml.
+
+services:
+  app:
+    environment:
+      # Short URLs are built from this rather than from the request's Host
+      # header, so they are always the public HTTPS address.
+      PUBLIC_BASE_URL: https://${APP_HOST}
+    labels:
+      traefik.http.routers.url-short.entrypoints: websecure
+      traefik.http.routers.url-short.tls: 'true'
+      traefik.http.routers.url-short.tls.certresolver: letsencrypt
+      traefik.http.services.url-short.loadbalancer.sticky.cookie.secure: 'true'

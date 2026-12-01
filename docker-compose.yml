@@ -1,0 +1,28 @@
+# Proxy-agnostic application core. Docker Compose automatically adds
+# docker-compose.override.yml for standalone use. Traefik deployments explicitly
+# combine this file with docker-compose.traefik.yml instead.
+
+name: url-short
+
+services:
+  app:
+    build: .
+    # No container_name: a LIVE deploy briefly runs the new release beside the old
+    # one (scripts/deploy.sh), and two containers cannot share a fixed name.
+    restart: unless-stopped
+    expose:
+      - '3000'
+    environment:
+      DATABASE_PATH: /data/links.sqlite
+      PORT: 3000
+      CODE_LENGTH: ${CODE_LENGTH:-8}
+      MAX_URL_LENGTH: ${MAX_URL_LENGTH:-15000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
+      # Standalone only. The Traefik overlays set both themselves.
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - links_data:/data
+
+volumes:
+  links_data:

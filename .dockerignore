@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.env
+.env.*
+node_modules
+data
+tests
+scripts
+*.log
+*.sqlite*
+README.md
+public/vendor/README.md
