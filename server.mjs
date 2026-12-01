@@ -298,6 +298,27 @@ preload("/style.css", "style.css", "text/css; charset=utf-8");
 preload("/favicon.svg", "favicon.svg", "image/svg+xml");
 preload("/vendor/qrcode.mjs", "vendor/qrcode.mjs", "text/javascript; charset=utf-8");
 const NOT_FOUND_PAGE = readFileSync(join(PUBLIC_DIR, "not-found.html"));
+const API_PAGE = readFileSync(join(PUBLIC_DIR, "api.html"), "utf8");
+
+function escapeHtml(text) {
+  const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(text).replace(/[&<>"']/g, (c) => entities[c]);
+}
+
+// The API instructions, filled in with this server's address and limits so
+// the examples can be pasted as they are.
+function renderApiPage(req) {
+  const values = {
+    BASE_URL: baseUrl(req),
+    MAX_URL_LENGTH: MAX_URL_LENGTH.toLocaleString("en-US"),
+    MAX_BODY_KB: Math.round(MAX_BODY_BYTES / 1024).toLocaleString("en-US"),
+    RATE_LIMIT:
+      RATE_LIMIT_PER_MINUTE > 0
+        ? `More than ${RATE_LIMIT_PER_MINUTE} links in a minute from one address. The Retry-After header says how many seconds to wait.`
+        : "Never: this server has no rate limit.",
+  };
+  return API_PAGE.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => (key in values ? escapeHtml(values[key]) : match));
+}
 
 function serveStatic(req, res, asset) {
   // Revalidated on every load, so a deploy never leaves a browser running an
@@ -378,12 +399,19 @@ async function handleGen(req, res, query) {
     return wantsJson ? sendJson(res, error.status, { error: error.message }, headers) : sendText(res, error.status, error.message, headers);
   };
 
+  if (req.method === "GET" || req.method === "HEAD") {
+    return send(res, 200, renderApiPage(req), { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+  }
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS_HEADERS);
     return res.end();
   }
   if (req.method !== "POST") {
-    return fail(new HttpError(405, "Send a POST request with the URL to shorten in a field named url.", { Allow: "POST, OPTIONS" }));
+    return fail(
+      new HttpError(405, "Send a POST request with the URL to shorten in a field named url. GET this address for instructions.", {
+        Allow: "GET, HEAD, POST, OPTIONS",
+      }),
+    );
   }
 
   // Checked before the body is read, so a refused client costs nothing.

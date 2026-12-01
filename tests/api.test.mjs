@@ -186,10 +186,34 @@ test("an oversized body is refused with 413", async () => {
   assert.equal(response.status, 413);
 });
 
-test("GET /gen explains itself, and CORS preflight is answered", async () => {
-  const get = await fetch(`${baseUrl}/gen`);
-  assert.equal(get.status, 405);
-  assert.match(get.headers.get("allow"), /POST/);
+test("GET /gen serves the instructions, filled in for this server", async () => {
+  const page = await fetch(`${baseUrl}/gen`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-type"), /text\/html/);
+  const html = await page.text();
+  assert.match(html, /<title>API · Short<\/title>/);
+  assert.ok(html.includes(`curl --data-urlencode 'url=https://example.com/?a=1&amp;b=2' ${baseUrl}/gen`), "examples use this server's address");
+  assert.match(html, /at most 15,000 characters/);
+  assert.match(html, /More than 60 links|no rate limit/);
+  assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/, "every placeholder is filled");
+
+  const head = await fetch(`${baseUrl}/gen`, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+
+  const put = await fetch(`${baseUrl}/gen`, { method: "PUT", body: "url=https://example.com/" });
+  assert.equal(put.status, 405);
+  assert.match(put.headers.get("allow"), /GET, HEAD, POST, OPTIONS/);
+  assert.match(await put.text(), /GET this address for instructions/);
+});
+
+test("the main page points to the instructions", async () => {
+  const html = await (await fetch(baseUrl)).text();
+  assert.match(html, /<a href="\/gen">/);
+  assert.doesNotMatch(html, /curl /, "the instructions live at /gen, not here");
+});
+
+test("CORS preflight is answered", async () => {
 
   const preflight = await fetch(`${baseUrl}/gen`, {
     method: "OPTIONS",

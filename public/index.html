@@ -84,26 +84,11 @@
       <ul id="history-list" class="history-list"></ul>
     </section>
 
-    <details class="card api">
-      <summary>API</summary>
-      <p>POST the URL to <code><span data-origin>https://short.example.com</span>/gen</code> as a form field,
-        JSON or the bare request body. The response is the short URL as plain text. There is no QR code.</p>
-      <pre><code>curl --data-urlencode 'url=https://example.com/?a=1&amp;b=2' <span data-origin>https://short.example.com</span>/gen</code></pre>
-      <p>Add <code>expires_in</code> for a link that stops working: seconds, or a number with
-        <code>m</code>, <code>h</code>, <code>d</code>, <code>w</code> or <code>y</code>. Omit it, or send
-        <code>never</code>, for a link that never expires.</p>
-      <pre><code>curl --data-urlencode 'url=https://example.com/' -d expires_in=7d <span data-origin>https://short.example.com</span>/gen</code></pre>
-      <p>Send JSON, or <code>Accept: application/json</code>, to get JSON back:</p>
-      <pre><code>curl -H 'Content-Type: application/json' \
-  -d '{"url": "https://example.com/", "expires_in": "30d"}' \
-  <span data-origin>https://short.example.com</span>/gen
-
-{"short_url": "<span data-origin>https://short.example.com</span>/AbC123xy", "code": "AbC123xy",
- "url": "https://example.com/", "created_at": "…", "expires_at": "…"}</code></pre>
-      <p>Errors are <code>4xx</code> with the reason as text, or as <code>{"error": "…"}</code> in JSON.
-        Each address can create a limited number of links per minute; beyond that the answer is <code>429</code> with a <code>Retry-After</code> header.
-        Browsers can call it from any origin.</p>
-    </details>
+    <section class="card api-link" aria-labelledby="api-heading">
+      <h2 id="api-heading">API</h2>
+      <p class="hint">Other sites can create short links with one POST request. Instructions:
+        <a href="/gen"><span data-origin></span>/gen</a></p>
+    </section>
   </main>
 </body>
 </html>

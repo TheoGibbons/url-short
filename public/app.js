@@ -388,6 +388,7 @@ window.addEventListener("storage", (event) => {
   renderHistory();
 });
 
+// The API link shows the full address, which is what other sites need.
 for (const node of document.querySelectorAll("[data-origin]")) node.textContent = location.origin;
 
 renderHistory();

@@ -190,11 +190,16 @@ therefore takes effect on the deploy that ships it.
 - The last 100 links you shortened, kept in this browser's `localStorage` and nowhere
   else, each with its expiry, copy, QR and remove buttons.
 - An API, `POST /gen`, for other sites. It returns the short URL and no QR code.
+  Opening <https://short.sinkmailer.com/gen> in a browser shows its instructions, and
+  the main page links there.
 
 Short links look like `https://short.sinkmailer.com/AbC123xy`: at least eight
 characters from `a-z`, `A-Z` and `0-9`, case-sensitive.
 
 ## API
+
+The same instructions are served as a page at `GET /gen`, filled in with the
+server's own address and limits.
 
 POST the URL to shorten to `/gen`. Any of these bodies works:
 
@@ -247,8 +252,8 @@ characters percent-encoded, and `/./` and `/../` resolved.
 | Status | When |
 |---|---|
 | `400` | No `url`; not an absolute `http(s)` URL; longer than the limit; a bad `expires_in` |
-| `405` | Not a `POST` |
-| `413` | Request body over about 76 KB |
+| `405` | Anything but `POST`, or `GET` for the instructions page |
+| `413` | Request body over about 75 KB |
 | `429` | Over the per-address rate limit; `Retry-After` says how many seconds to wait |
 
 **From a browser.** `/gen` sends `Access-Control-Allow-Origin: *` and answers CORS

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API · Short</title>
+  <meta name="description" content="Create short links from your own site or script with one POST request.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Served at GET /gen. The server fills in the {{…}} values for each request. -->
+  <main class="page doc">
+    <header class="masthead">
+      <h1>
+        <a class="brand" href="/" aria-label="Short home page">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" class="logo-tile"/>
+            <path d="M13.6 18.4l4.8-4.8M12.4 15.2l-1.9 1.9a3.4 3.4 0 004.8 4.8l1.9-1.9M19.6 16.8l1.9-1.9a3.4 3.4 0 00-4.8-4.8l-1.9 1.9" class="logo-glyph"/>
+          </svg>
+        </a>
+        Short API
+      </h1>
+      <p class="tagline">Create short links from your own site or script with one POST request.
+        To shorten one by hand, use <a href="/">the shortener</a>.</p>
+    </header>
+
+    <section class="card" aria-labelledby="create">
+      <h2 id="create">Create a short link</h2>
+      <pre><code>POST {{BASE_URL}}/gen</code></pre>
+      <p>Send the URL to shorten in the request body. The response is the short URL as plain text,
+        and nothing else:</p>
+      <pre><code>curl --data-urlencode 'url=https://example.com/?a=1&amp;b=2' {{BASE_URL}}/gen</code></pre>
+      <pre><code>{{BASE_URL}}/AbC123xy</code></pre>
+      <p>There is no QR code; the <a href="/">shortener page</a> draws one for each link.</p>
+    </section>
+
+    <section class="card" aria-labelledby="request">
+      <h2 id="request">Request</h2>
+      <p>Any of these bodies works.</p>
+
+      <h3>Form field</h3>
+      <pre><code>curl --data-urlencode 'url=https://example.com/?a=1&amp;b=2' -d expires_in=7d {{BASE_URL}}/gen</code></pre>
+      <p class="note">Use <code>--data-urlencode</code>, not <code>-d</code>, for the URL: <code>-d</code> sends it
+        unencoded, so every <code>&amp;</code> in it would start a new field.</p>
+
+      <h3>JSON</h3>
+      <pre><code>curl -H 'Content-Type: application/json' \
+  -d '{"url": "https://example.com/?a=1&amp;b=2", "expires_in": "30d"}' \
+  {{BASE_URL}}/gen</code></pre>
+
+      <h3>The bare URL as the whole body</h3>
+      <pre><code>curl -H 'Content-Type: text/plain' --data-binary 'https://example.com/?a=1&amp;b=2' \
+  '{{BASE_URL}}/gen?expires_in=7d'</code></pre>
+      <p class="note">Sent byte for byte, whatever the content type. Put <code>expires_in</code> in the query
+        string, as there is no other field.</p>
+
+      <p><code>multipart/form-data</code> (<code>curl -F</code>, or a browser <code>FormData</code>) is accepted as well.</p>
+
+      <h3>Fields</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>url</code></td>
+              <td>Yes</td>
+              <td>An absolute <code>http://</code> or <code>https://</code> URL, at most {{MAX_URL_LENGTH}} characters.</td>
+            </tr>
+            <tr>
+              <td><code>expires_in</code></td>
+              <td>No</td>
+              <td>How long the link works. <code>never</code>, the default, or a number of seconds, or a number
+                followed by <code>s</code>, <code>m</code>, <code>h</code>, <code>d</code>, <code>w</code> or
+                <code>y</code>: <code>90m</code>, <code>12h</code>, <code>7d</code>, <code>1y</code>. At most 100 years.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="response">
+      <h2 id="response">Response</h2>
+      <p><code>200</code> with the short URL as <code>text/plain</code>. If the request body is JSON, or the request
+        sends <code>Accept: application/json</code>, the response is JSON instead:</p>
+      <pre><code>{
+  "short_url": "{{BASE_URL}}/AbC123xy",
+  "code": "AbC123xy",
+  "url": "https://example.com/?a=1&amp;b=2",
+  "created_at": "2026-11-30T17:10:00.000Z",
+  "expires_at": "2026-12-30T17:10:00.000Z"
+}</code></pre>
+      <p><code>expires_at</code> is <code>null</code> for a link that never expires. <code>url</code> is the URL as
+        stored, normalised the way a browser would request it: scheme and host lower-cased, non-ASCII characters
+        percent-encoded, and <code>/./</code> and <code>/../</code> resolved.</p>
+      <p>Codes are at least eight characters from <code>a-z</code>, <code>A-Z</code> and <code>0-9</code>, and
+        case-sensitive.</p>
+    </section>
+
+    <section class="card" aria-labelledby="errors">
+      <h2 id="errors">Errors</h2>
+      <p>The reason comes back as plain text, or as <code>{"error": "…"}</code> in JSON mode.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Status</th><th>When</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>400</code></td><td>No <code>url</code>; not an absolute <code>http(s)</code> URL; longer than
+              {{MAX_URL_LENGTH}} characters; an <code>expires_in</code> it cannot read.</td></tr>
+            <tr><td><code>405</code></td><td>Anything but <code>POST</code>, or <code>GET</code> for this page.</td></tr>
+            <tr><td><code>413</code></td><td>The request body is larger than {{MAX_BODY_KB}} KB.</td></tr>
+            <tr><td><code>429</code></td><td>{{RATE_LIMIT}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="browser">
+      <h2 id="browser">From a browser</h2>
+      <p>Every origin may call it: responses carry <code>Access-Control-Allow-Origin: *</code> and CORS preflight is
+        answered. No cookies or credentials are involved.</p>
+      <pre><code>const response = await fetch("{{BASE_URL}}/gen", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ url: longUrl, expires_in: "7d" }),
+});
+const { short_url, error } = await response.json();</code></pre>
+    </section>
+
+    <section class="card" aria-labelledby="following">
+      <h2 id="following">Following a short link</h2>
+      <p>A short link answers <code>302</code> with the stored URL in its <code>Location</code> header, and
+        <code>Referrer-Policy: no-referrer</code>, so the destination does not learn which short link was used.
+        Once a link expires, or if it never existed, it answers <code>404</code>. Following links is never
+        rate limited.</p>
+    </section>
+  </main>
+</body>
+</html>
