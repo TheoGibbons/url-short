@@ -3,8 +3,16 @@
 A small URL shortener. Paste a long URL, get back a short one and a QR code, and
 keep a list of recent links in your own browser. Other sites can create short links
 with one POST to `/gen`. It is built for long URLs, around 8,000 characters as a
-matter of routine, and links can expire or last forever. It runs live at
-<https://short.sinkmailer.com/>.
+matter of routine, and links can expire or last forever.
+
+## Use it
+
+- [short.sinkmailer.com](https://short.sinkmailer.com/) — shorten a link
+- [API](#api) — create short links from another site with one POST to `/gen`
+
+## Repo
+
+https://github.com/TheoGibbons/url-short
 
 ## Deploying to LIVE
 
