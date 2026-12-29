@@ -2,7 +2,7 @@ name: Test and deploy to EC2
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'renovate/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
 
   deploy:
     needs: [test, image]
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     concurrency:
