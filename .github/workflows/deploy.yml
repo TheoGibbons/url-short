@@ -54,11 +54,13 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
+      # The lock makes deploys take turns: the server is too small for several builds.
       - name: Deploy
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
             "$EC2_USER@$EC2_HOST" \
-            'cd "$HOME/projects/url-short" && bash ./scripts/deploy.sh'
+            'cd "$HOME/projects/url-short" && flock -w 1800 /tmp/hobby-deploy.lock bash ./scripts/deploy.sh'
