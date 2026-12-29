@@ -22,8 +22,21 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Starts the real image, which the tests do not touch. Renovate merges updates on
+  # the strength of these two jobs, so a base image that no longer works has to fail here.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # --wait fails unless the container turns healthy.
+      - run: docker compose up -d --build --wait --wait-timeout 120
+      - run: curl -fsS http://127.0.0.1:3089/healthz
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --no-color
+
   deploy:
-    needs: test
+    needs: [test, image]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
